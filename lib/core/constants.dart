@@ -23,13 +23,7 @@ const List<int> kFingerPipIndices = [2, 6, 10, 14, 18];
 const List<int> kFingerMcpIndices = [1, 5, 9, 13, 17];
 
 /// Human‑readable finger names in the same order as the index lists above.
-const List<String> kFingerNames = [
-  'Thumb',
-  'Index',
-  'Middle',
-  'Ring',
-  'Pinky',
-];
+const List<String> kFingerNames = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
 
 /// Total number of landmarks MediaPipe returns per hand.
 const int kLandmarkCount = 21;

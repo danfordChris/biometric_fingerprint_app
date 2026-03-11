@@ -21,11 +21,7 @@ class FrameQualityAnalyzer {
   /// [image]              – raw camera frame (YUV420).
   /// [hand]               – detected hand (may be `null` if none found).
   /// [previousLandmarks]  – landmarks from the previous frame (for stability).
-  static FrameAnalysis analyze(
-    CameraImage image,
-    Hand? hand,
-    List<Landmark>? previousLandmarks,
-  ) {
+  static FrameAnalysis analyze(CameraImage image, Hand? hand, List<Landmark>? previousLandmarks) {
     if (hand == null || hand.landmarks.length < kLandmarkCount) {
       return FrameAnalysis.empty;
     }
@@ -37,9 +33,7 @@ class FrameQualityAnalyzer {
     final allFingersVisible = rois.length == 5;
 
     // ── ROI scale check (is the hand close enough?) ───────────────────
-    final avgScale = rois.isEmpty
-        ? 0.0
-        : rois.map((r) => r.scale).reduce((a, b) => a + b) / rois.length;
+    final avgScale = rois.isEmpty ? 0.0 : rois.map((r) => r.scale).reduce((a, b) => a + b) / rois.length;
     final roiScaleOk = avgScale >= kMinRoiScale;
 
     // ── Compute the hand bounding box on the Y‑plane ──────────────────
@@ -52,12 +46,10 @@ class FrameQualityAnalyzer {
 
     // ── Brightness (mean Y in the hand region) ────────────────────────
     final brightnessResult = _computeBrightness(yPlane, rowStride, handRect);
-    final brightnessOk =
-        brightnessResult >= kMinBrightness && brightnessResult <= kMaxBrightness;
+    final brightnessOk = brightnessResult >= kMinBrightness && brightnessResult <= kMaxBrightness;
 
     // ── Contrast (stddev of Y in the hand region) ─────────────────────
-    final contrastResult =
-        _computeContrast(yPlane, rowStride, handRect, brightnessResult);
+    final contrastResult = _computeContrast(yPlane, rowStride, handRect, brightnessResult);
     final contrastOk = contrastResult >= kMinContrast;
 
     // ── Focus / blur (Laplacian variance on the hand region) ──────────
@@ -107,18 +99,20 @@ class FrameQualityAnalyzer {
       final minY = min(tip.y, dip.y) - kRoiPadding;
       final maxY = max(tip.y, dip.y) + kRoiPadding;
 
-      rois.add(FingerROI(
-        fingerIndex: i,
-        fingerName: kFingerNames[i],
-        tipX: tip.x,
-        tipY: tip.y,
-        rect: Rect.fromLTRB(
-          minX.clamp(0.0, 1.0),
-          minY.clamp(0.0, 1.0),
-          maxX.clamp(0.0, 1.0),
-          maxY.clamp(0.0, 1.0),
+      rois.add(
+        FingerROI(
+          fingerIndex: i,
+          fingerName: kFingerNames[i],
+          tipX: tip.x,
+          tipY: tip.y,
+          rect: Rect.fromLTRB(
+            minX.clamp(0.0, 1.0),
+            minY.clamp(0.0, 1.0),
+            maxX.clamp(0.0, 1.0),
+            maxY.clamp(0.0, 1.0),
+          ),
         ),
-      ));
+      );
     }
 
     return rois;
@@ -144,11 +138,7 @@ class FrameQualityAnalyzer {
   }
 
   /// Mean Y‑channel value inside [rect].
-  static double _computeBrightness(
-    List<int> yPlane,
-    int rowStride,
-    Rect rect,
-  ) {
+  static double _computeBrightness(List<int> yPlane, int rowStride, Rect rect) {
     int sum = 0;
     int count = 0;
     final y0 = rect.top.toInt();
@@ -168,12 +158,7 @@ class FrameQualityAnalyzer {
   }
 
   /// Standard deviation of Y values inside [rect].
-  static double _computeContrast(
-    List<int> yPlane,
-    int rowStride,
-    Rect rect,
-    double mean,
-  ) {
+  static double _computeContrast(List<int> yPlane, int rowStride, Rect rect, double mean) {
     double sumSqDiff = 0;
     int count = 0;
     final y0 = rect.top.toInt();
@@ -195,12 +180,7 @@ class FrameQualityAnalyzer {
   /// Discrete Laplacian variance — a classic focus / blur metric.
   ///
   /// High variance → sharp image; low variance → blurry.
-  static double _computeLaplacianVariance(
-    List<int> yPlane,
-    int rowStride,
-    int imageWidth,
-    Rect rect,
-  ) {
+  static double _computeLaplacianVariance(List<int> yPlane, int rowStride, int imageWidth, Rect rect) {
     double sum = 0;
     double sumSq = 0;
     int count = 0;
@@ -219,11 +199,7 @@ class FrameQualityAnalyzer {
         // Laplacian kernel: [ 0 -1  0 ]
         //                   [-1  4 -1 ]
         //                   [ 0 -1  0 ]
-        final lap = 4 * yPlane[row + x] -
-            yPlane[row + x - 1] -
-            yPlane[row + x + 1] -
-            yPlane[rowUp + x] -
-            yPlane[rowDn + x];
+        final lap = 4 * yPlane[row + x] - yPlane[row + x - 1] - yPlane[row + x + 1] - yPlane[rowUp + x] - yPlane[rowDn + x];
         sum += lap;
         sumSq += lap * lap;
         count++;
@@ -237,10 +213,7 @@ class FrameQualityAnalyzer {
 
   /// Average normalised Euclidean displacement between current and previous
   /// landmarks.  Returns 0.0 if there is no previous frame.
-  static double _computeMovement(
-    List<Landmark> current,
-    List<Landmark>? previous,
-  ) {
+  static double _computeMovement(List<Landmark> current, List<Landmark>? previous) {
     if (previous == null || previous.length != current.length) return 0.0;
 
     double total = 0;

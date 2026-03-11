@@ -148,7 +148,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
         });
       }
 
-      final fingers = await FingerprintExtractor.extract(capturedBytes, hand);
+      final fingers = await FingerprintExtractor.extract(capturedBytes, hand, sensorOrientation: _cameraService.sensorOrientation);
 
       if (!mounted) return;
       setState(() {
@@ -216,7 +216,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           fit: StackFit.expand,
           children: [
             CameraPreview(_cameraService.controller),
-            CustomPaint(painter: HandOverlayPainter(analysis: _analysis)),
+            CustomPaint(painter: HandOverlayPainter(analysis: _analysis, sensorOrientation: _cameraService.sensorOrientation)),
             Align(
               alignment: Alignment.topCenter,
               child: GuidanceBanner(guidance: _guidance),

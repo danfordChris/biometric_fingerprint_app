@@ -17,10 +17,26 @@ class FingerprintExtractor {
   ///
   /// Returns an [ExtractedFinger] for each successfully cropped region,
   /// sorted by finger index (Thumb → Pinky).
+  /// Transform normalised coordinates from raw sensor space to display
+  /// (portrait) space, matching the orientation of the captured JPEG.
+  static (double, double) _transformToDisplay(double x, double y, int sensorOrientation) {
+    switch (sensorOrientation) {
+      case 90:
+        return (1.0 - y, x);
+      case 270:
+        return (y, 1.0 - x);
+      case 180:
+        return (1.0 - x, 1.0 - y);
+      default:
+        return (x, y);
+    }
+  }
+
   static Future<List<ExtractedFinger>> extract(
     Uint8List imageBytes,
-    Hand hand,
-  ) async {
+    Hand hand, {
+    int sensorOrientation = 0,
+  }) async {
     final image = img.decodeImage(imageBytes);
     if (image == null) {
       throw Exception('Failed to decode captured image');
@@ -37,12 +53,17 @@ class FingerprintExtractor {
 
       if (tipIdx >= landmarks.length || dipIdx >= landmarks.length) continue;
 
-      final tip = landmarks[tipIdx];
-      final dip = landmarks[dipIdx];
+      final tipRaw = landmarks[tipIdx];
+      final dipRaw = landmarks[dipIdx];
+
+      // Transform landmarks from sensor space to display (portrait) space
+      // so they align with the captured JPEG which is already rotated.
+      final (tipX, tipY) = _transformToDisplay(tipRaw.x, tipRaw.y, sensorOrientation);
+      final (dipX, dipY) = _transformToDisplay(dipRaw.x, dipRaw.y, sensorOrientation);
 
       // Compute pixel ROI.
-      final tipPx = _toPixel(tip, w, h);
-      final dipPx = _toPixel(dip, w, h);
+      final tipPx = ((tipX * w).round(), (tipY * h).round());
+      final dipPx = ((dipX * w).round(), (dipY * h).round());
 
       final pad = kExtractionPaddingPx;
       int x0 = (_minInt(tipPx.$1, dipPx.$1) - pad).clamp(0, w - 1);
@@ -84,9 +105,6 @@ class FingerprintExtractor {
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────
-
-  static (int, int) _toPixel(Landmark lm, int w, int h) =>
-      ((lm.x * w).round(), (lm.y * h).round());
 
   static int _minInt(int a, int b) => a < b ? a : b;
   static int _maxInt(int a, int b) => a > b ? a : b;
